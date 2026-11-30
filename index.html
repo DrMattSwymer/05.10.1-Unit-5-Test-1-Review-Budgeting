@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Budget Adjustment Challenge</title>
+<style>
+  :root{
+    --bg:#f4f7fb; --card:#fff; --ink:#172033; --muted:#667085; --line:#d9e0ea;
+    --accent:#3659d9; --accent2:#6b7de8; --good:#18794e; --warn:#b54708; --bad:#b42318;
+    --soft:#eef2ff; --soft2:#f8fafc; --shadow:0 8px 24px rgba(20,34,66,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  button,input,select,textarea{font:inherit}
+  .wrap{max-width:1100px;margin:0 auto;padding:18px}
+  .hero{background:linear-gradient(135deg,#2f4fc5,#6e7ff0);color:#fff;border-radius:20px;padding:24px 26px;box-shadow:var(--shadow);margin-bottom:16px}
+  .hero h1{margin:0 0 8px;font-size:30px}.hero p{margin:0;max-width:800px;opacity:.96}
+  .topgrid{display:grid;grid-template-columns:1.4fr .8fr;gap:14px;margin-top:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .card h2,.card h3{margin-top:0}
+  label{font-weight:700}.field{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  input[type=text],input[type=number],textarea{width:100%;border:1px solid #b8c2d4;border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+  input[type=number]{text-align:right}
+  .namebox{max-width:360px}
+  .progress{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .pill{padding:7px 10px;border-radius:999px;background:#e9edf5;color:#475467;font-weight:700;font-size:14px;border:0;cursor:pointer;text-decoration:none}.pill:hover{background:#dde4f2}.pill:focus-visible{outline:3px solid rgba(54,89,217,.28);outline-offset:2px}
+  .pill.active{background:var(--soft);color:#3149b7}.pill.done{background:#e9f7ef;color:var(--good)}
+  .summarybar{position:sticky;top:0;z-index:5;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 5px 18px rgba(20,34,66,.08);display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .summarybar strong{font-size:18px}.diff.good{color:var(--good)}.diff.bad{color:var(--bad)}.diff.warn{color:var(--warn)}
+  .month{display:none}.month.active{display:block}
+  .eventgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:12px 0 18px}
+  .event{border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:12px;background:#fbfcff}
+  .event .tag{font-size:12px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#4b5bbf}
+  .event .amt{font-weight:800;font-size:18px}
+  .ef-panel{margin-top:10px;padding:10px 12px;border:1px solid #b9d5c5;background:#f1fbf5;border-radius:10px}.ef-panel strong{color:#176b45}.ef-panel .actions{margin-top:8px}.ef-mini{font-size:13px;color:#52606d;margin-top:5px}.ef-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 18px}.ef-summary .ef-box{border:1px solid #c9ded1;background:#f8fcf9;border-radius:10px;padding:10px;text-align:center}.ef-summary .ef-box small{display:block;color:var(--muted)}.ef-summary .ef-box strong{font-size:18px}.ef-choice{padding:7px 10px;border:1px solid #bfd0c5;background:#fff;border-radius:9px;font-weight:700;cursor:pointer}.ef-choice.selected{background:#dff3e7;color:#176b45;border-color:#8dc2a2}
+  .budget-table{width:100%;border-collapse:collapse;margin-top:10px;table-layout:fixed}
+  .budget-table th,.budget-table td{border-bottom:1px solid #e6eaf0;padding:10px 8px;vertical-align:middle}
+  .budget-table th{font-size:13px;text-transform:uppercase;color:#667085}
+  .budget-table th:nth-child(1),.budget-table td:nth-child(1){text-align:left;width:25%}
+  .budget-table th:nth-child(2),.budget-table td:nth-child(2){text-align:center;width:15%}
+  .budget-table th:nth-child(3),.budget-table td:nth-child(3){text-align:right;width:18%;font-variant-numeric:tabular-nums}
+  .budget-table th:nth-child(4),.budget-table td:nth-child(4){text-align:right;width:18%;font-variant-numeric:tabular-nums}
+  .budget-table th:nth-child(5),.budget-table td:nth-child(5){text-align:right;width:24%;font-variant-numeric:tabular-nums}
+  .budget-table input{max-width:120px;margin-left:auto;display:block}
+  .locked{color:#667085;background:#f3f4f6;border-radius:7px;padding:4px 7px;font-size:13px}
+  .type{font-size:12px;font-weight:800;border-radius:999px;padding:4px 8px;display:inline-block}.need{background:#eef4ff;color:#3056a6}.want{background:#fff5e8;color:#9a5b00}.save{background:#eaf8ef;color:#207044}
+  .bench{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.bench .b{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}.bench .big{font-weight:900;font-size:24px}.bench small{color:var(--muted)}
+  .zero-buckets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 16px}.zero-buckets .zb{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff}.zero-buckets .zb strong{display:block;font-size:18px}.zero-buckets .zb small{color:var(--muted)}
+  .group-row td{background:#f4f6fb!important;color:#3b4966;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;padding:7px 8px!important}.live-note{font-size:13px;color:var(--muted);margin-top:6px}.minwarn{color:var(--bad);font-size:12px;font-weight:700}
+  .status{border-radius:12px;padding:12px 14px;font-weight:700;margin:12px 0}.status.good{background:#eaf8ef;color:var(--good)}.status.bad{background:#fff0ee;color:var(--bad)}.status.info{background:#eef2ff;color:#3047b8}
+  .quiz{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.q{background:#fafbfc;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.q label{display:block;margin:6px 0;font-weight:500}.q strong{display:block;margin-bottom:6px}.feedback{font-size:14px;font-weight:700;margin-top:6px}.feedback.ok{color:var(--good)}.feedback.no{color:var(--bad)}.impact-wrap{margin-top:14px;padding-top:10px;border-top:1px dashed #cfd6e3}.impact-title{display:flex;align-items:center;gap:8px;margin:0 0 4px}.impact-badge{font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;background:#fff3e6;color:#9a5b00;border-radius:999px;padding:4px 8px}.impact-note{font-size:13px;color:var(--muted);margin:0 0 8px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.btn{border:0;border-radius:10px;padding:10px 15px;font-weight:800;cursor:pointer}.primary{background:var(--accent);color:#fff}.secondary{background:#e9edf5;color:#26324b}.danger{background:#fff0ee;color:var(--bad);border:1px solid #f0c6c0}.btn:disabled{opacity:.45;cursor:not-allowed}
+  .mini{font-size:14px;color:var(--muted)}
+  .savebar{margin:14px 0;border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:#fff}
+  .savebar .actions{margin:0 0 6px}.savebar .mini{font-size:13px}.savebar .feedback:empty{display:none}
+  .analysis-table{width:100%;border-collapse:collapse}.analysis-table th,.analysis-table td{padding:9px;border-bottom:1px solid var(--line);text-align:right}.analysis-table th:first-child,.analysis-table td:first-child{text-align:left}.changed{font-weight:800}.delta{font-size:12px;color:var(--muted)}.m4-table input.pending{background:#fffaf0;border-color:#f4b860}.navhint{font-size:13px;color:var(--muted);margin:-4px 0 12px}
+  .footer-actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:20px 0 40px}
+  .complete-box{background:#eaf8ef;border:1px solid #b6dfc6;border-radius:16px;padding:18px;margin-top:18px}
+  .vocab-set{margin:14px 0 18px;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fbfcff}
+  .vocab-set h3{margin:0 0 6px}.wordbank{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}.wordchip{background:var(--soft);color:#3047b8;border-radius:999px;padding:5px 9px;font-weight:800;font-size:13px}
+  .vocab-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,270px);gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6eaf0}.vocab-row:first-of-type{border-top:0}.vocab-row select{width:100%;border:1px solid #b8c2d4;border-radius:10px;padding:9px 10px;background:#fff;color:var(--ink)}.vocab-row select.wrong{border-color:var(--bad);background:#fff5f3}.vocab-row select.correct{border-color:var(--good);background:#f2fbf5}
+  .vocab-tier{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;color:#526078}.locked-pill{opacity:.48;cursor:not-allowed!important}.vocab-complete{background:#eaf8ef;border:1px solid #b6dfc6;border-radius:14px;padding:14px;margin-top:14px}
+  @media(max-width:760px){.vocab-row{grid-template-columns:1fr}.topgrid{grid-template-columns:1fr}.hero h1{font-size:25px}.bench,.zero-buckets{grid-template-columns:1fr}.budget-table th:nth-child(2),.budget-table td:nth-child(2){display:none}.wrap{padding:10px}.hero{border-radius:14px}.summarybar{top:4px}}
+  @media print{body{background:#fff}.savebar,.hero,.progress,.summarybar,.actions,.footer-actions,.btn{display:none!important}.card{box-shadow:none;border:0;padding:0}.month{display:block!important}.wrap{max-width:none}.budget-table input{border:0}.event{break-inside:avoid}.pagebreak{break-before:page}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <h1>Budget Adjustment Challenge</h1>
+    <p>Real budgets change. Your job is to keep a zero-based budget while life changes around you, then use three months of spending to build a smarter plan.</p>
+  </section>
+
+  <div class="topgrid">
+    <section class="card">
+      <h2 id="profileHeading">Meet Alex</h2>
+      <p id="profileBlurb"></p>
+      <p class="mini"><strong>50-30-20 guideline:</strong> Needs should be about 50% or less, Savings should be more than 20%, and Wants usually use much of what remains.</p>
+    </section>
+    <section class="card">
+      <label for="studentName">Student name</label>
+      <input id="studentName" class="namebox" type="text" placeholder="Enter your full name" autocomplete="name">
+      <p class="mini">Progress saves automatically on this device.</p>
+    </section>
+  </div>
+
+  <div class="savebar" aria-label="Save and load review progress">
+    <div class="actions">
+      <button class="btn secondary" id="saveProgressBtn" type="button">Save Progress</button>
+      <button class="btn secondary" id="loadProgressBtn" type="button">Load Progress</button>
+      <input id="progressFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div class="mini">Finishing later? <strong>Save Progress</strong> downloads a .json file. Keep it in OneDrive, then use <strong>Load Progress</strong> to continue on any device. Save again after making changes. Submit your completed PDF in Canvas.</div>
+    <div id="saveMessage" class="feedback" role="status" aria-live="polite"></div>
+  </div>
+  <div class="progress" id="progress"></div><div class="navhint">Use these tabs to revisit any section. The activity will still guide you forward in order as you complete each section.</div>
+  <div class="summarybar" id="summarybar"></div>
+
+  <section id="vocab" class="month active"></section>
+  <section id="intro" class="month"></section>
+  <section id="m1" class="month"></section>
+  <section id="m2" class="month"></section>
+  <section id="m3" class="month"></section>
+  <section id="analysis" class="month"></section>
+  <section id="m4" class="month"></section>
+  <section id="finish" class="month"></section>
+
+  <div class="footer-actions">
+    <button class="btn danger" id="resetBtn" type="button">Reset Activity</button>
+    <button class="btn primary" id="downloadBtn" type="button" disabled>Download Completed PDF</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const money = n => '$' + Math.round(n).toLocaleString();
+const pct = n => Math.round(n) + '%';
+const STORE='budgetAdjustmentChallenge_ESOL_v9';
+const STARTING_EMERGENCY_BALANCE=1200;
+
+const vocabularySets=[
+  {
+    title:'Set 1 • Tier II Words',
+    words:['adjust','impact','justify'],
+    items:[
+      {word:'adjust',definition:'Change an amount or plan so a budget still works when income, expenses, or priorities change.'},
+      {word:'impact',definition:'The effect a financial decision or change has on a budget or financial situation.'},
+      {word:'justify',definition:'Explain why a financial choice makes sense using reasons, numbers, or evidence.'}
+    ]
+  },
+  {
+    title:'Set 2 • Tier II + Tier III Words',
+    words:['random','scenario','budget'],
+    items:[
+      {word:'random',definition:'Chosen by chance rather than selected on purpose; for example, a random expense in a budgeting activity.'},
+      {word:'scenario',definition:'A possible real-life situation used to practice making financial decisions.'},
+      {word:'budget',definition:'A plan for how income will be used for giving, saving, and spending.'}
+    ]
+  },
+  {
+    title:'Set 3 • Tier III Words',
+    words:['income','expenses','fixed expenses','variable expenses'],
+    items:[
+      {word:'income',definition:'Money received from work or other sources that is available to use in a budget.'},
+      {word:'expenses',definition:'Money spent or owed for needs, wants, savings goals, and other costs.'},
+      {word:'fixed expenses',definition:'Costs that usually stay the same each month or are difficult to change quickly, such as rent or a car payment.'},
+      {word:'variable expenses',definition:'Costs that can change from month to month, such as groceries, gas, or utilities.'}
+    ]
+  }
+];
+
+const base = {
+  income:3000,
+  cats:[
+    {id:'giving',name:'Giving',type:'want',bucket:'giving',amt:60,monthEditable:true,futureEditable:true,min:0},
+    {id:'emergency',name:'Emergency Fund Contribution',type:'save',bucket:'saving',amt:300,monthEditable:true,futureEditable:true,min:0},
+    {id:'future',name:'Future Goals',type:'save',bucket:'saving',amt:330,monthEditable:true,futureEditable:true,min:0},
+    {id:'rent',name:'Rent',type:'need',bucket:'spending',amt:775,monthEditable:false,futureEditable:false,fixed:true},
+    {id:'utilities',name:'Utilities',type:'need',bucket:'spending',amt:150,monthEditable:false,futureEditable:true,min:80},
+    {id:'groceries',name:'Groceries',type:'need',bucket:'spending',amt:250,monthEditable:true,futureEditable:true,min:200},
+    {id:'insurance',name:'Car Insurance',type:'need',bucket:'spending',amt:120,monthEditable:false,futureEditable:false,fixed:true},
+    {id:'gas',name:'Gas / Transportation',type:'need',bucket:'spending',amt:130,monthEditable:false,futureEditable:true,min:70},
+    {id:'phone',name:'Phone',type:'need',bucket:'spending',amt:75,monthEditable:false,futureEditable:false,fixed:true},
+    {id:'dining',name:'Eating Out',type:'want',bucket:'spending',amt:250,monthEditable:true,futureEditable:true,min:0},
+    {id:'entertainment',name:'Entertainment',type:'want',bucket:'spending',amt:200,monthEditable:true,futureEditable:true,min:0},
+    {id:'shopping',name:'Shopping',type:'want',bucket:'spending',amt:200,monthEditable:true,futureEditable:true,min:0},
+    {id:'subscriptions',name:'Subscriptions',type:'want',bucket:'spending',amt:50,monthEditable:true,futureEditable:true,min:0},
+    {id:'personal',name:'Personal / Fun',type:'want',bucket:'spending',amt:110,monthEditable:true,futureEditable:true,min:0}
+  ]
+};
+
+const profiles=[
+ {name:'Alex',age:20,story:'Alex works full-time at a local auto dealership, shares an apartment with a roommate, and drives a used car that is already paid off. Alex likes going out with friends but also wants to build savings for future goals.'},
+ {name:'Jessyckah',age:21,story:'Jessyckah works full-time at a veterinary clinic, shares an apartment with a friend, and drives an older paid-off car. She enjoys concerts and eating out, but she is also trying to build a strong savings cushion.'},
+ {name:'Mykell',age:20,story:'Mykell works full-time for a landscaping company, rents with a roommate, and drives a reliable used car. He wants enough fun money to enjoy weekends while still saving for a newer car someday.'},
+ {name:'Emmaleigh',age:19,story:'Emmaleigh works full-time at a dental office, lives with a roommate, and pays her own regular expenses. She likes shopping and going out with friends, but she has made saving a priority.'},
+ {name:'Braedyn',age:22,story:'Braedyn works full-time at a warehouse, shares a two-bedroom apartment, and drives an older car. He is trying to keep everyday costs under control while building savings for future plans.'},
+ {name:'Jaxsyn',age:20,story:'Jaxsyn works full-time at an electronics store, rents with a roommate, and has a paid-off used car. He spends some money on games and food with friends, but he also wants to stay ahead financially.'}
+];
+
+const events=[
+ {title:'Groceries cost more than planned',icon:'🛒',kind:'expense',target:'groceries',min:25,max:180,recurring:false,desc:'A few grocery trips cost more than planned, so the food budget did not stretch as far as expected.'},
+ {title:'Utility bill jumps',icon:'⚡',kind:'expense',target:'utilities',min:25,max:160,recurring:false,desc:'The latest power and water bills came in higher than usual, pushing utilities above the planned amount.'},
+ {title:'Car repair',icon:'🚗',kind:'expense',target:'extra',min:175,max:850,recurring:false,emergencyEligible:true,desc:'The car started making a bad noise. The mechanic found a repair that cannot safely be put off.'},
+ {title:'Prescription / medical copay',icon:'💊',kind:'expense',target:'extra',min:40,max:400,recurring:false,emergencyEligible:true,desc:'An unexpected medical visit and prescription created a bill that was not in the original plan.'},
+ {title:'Gas prices rise',icon:'⛽',kind:'expense',target:'gas',min:20,max:120,recurring:false,desc:'More driving than usual and higher fuel prices caused transportation spending to rise.'},
+ {title:'Car insurance increases',icon:'🧾',kind:'expense',target:'insurance',min:15,max:85,recurring:true,desc:'A renewal notice arrives: the monthly car-insurance premium is going up starting now.'},
+ {title:'Rent increases',icon:'🏠',kind:'expense',target:'rent',min:25,max:140,recurring:true,desc:'The lease renews this month, and the new rent amount will be higher every month from now on.'},
+ {title:'Phone bill decreases',icon:'📱',kind:'expense',target:'phone',min:-35,max:-10,recurring:true,desc:'A new phone plan finally takes effect, lowering the bill every month going forward.'},
+ {title:'Overtime pay',icon:'💼',kind:'income',target:'income',min:75,max:400,recurring:false,desc:'A busy week at work creates an opportunity for overtime, increasing take-home pay this month.'},
+ {title:'Work hours are cut',icon:'🕒',kind:'income',target:'income',min:-450,max:-90,recurring:false,desc:'Business slows down and several work shifts are cut, lowering take-home pay for this month.'},
+ {title:'Small refund',icon:'💵',kind:'income',target:'income',min:60,max:300,recurring:false,desc:'A refund arrives unexpectedly, giving the budget a little extra breathing room this month.'},
+ {title:'Annual fee / registration',icon:'📄',kind:'expense',target:'extra',min:70,max:260,recurring:false,desc:'A yearly registration or membership fee comes due all at once instead of monthly.'},
+ {title:'Friend event invitation',icon:'🎟️',kind:'optional',target:'extra',min:45,max:180,recurring:false,desc:'Friends make plans for a special outing. It sounds fun, but joining means adding another expense this month.'}
+];
+
+function rnd(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+function choose(arr){return arr[Math.floor(Math.random()*arr.length)]}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function shuffleInPlace(arr){
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
+  return arr;
+}
+function choiceHtml(holder,key,name,pairs,selected=''){
+  holder.quizMeta=holder.quizMeta||{};holder.quizMeta.orders=holder.quizMeta.orders||{};
+  const ids=pairs.map(([v])=>String(v));
+  let order=holder.quizMeta.orders[key];
+  if(!Array.isArray(order)||order.length!==ids.length||order.some(v=>!ids.includes(String(v)))){
+    order=shuffleInPlace([...ids]);holder.quizMeta.orders[key]=order;save();
+  }
+  const labels=Object.fromEntries(pairs.map(([v,l])=>[String(v),l]));
+  return order.map(v=>`<label><input type="radio" name="${name}" value="${v}" ${String(selected)===String(v)?'checked':''}> ${labels[v]}</label>`).join('');
+}
+function attempts(holder,key){return holder.quizMeta?.attempts?.[key]||0}
+function addAttempt(holder,key){holder.quizMeta=holder.quizMeta||{};holder.quizMeta.attempts=holder.quizMeta.attempts||{};holder.quizMeta.attempts[key]=(holder.quizMeta.attempts[key]||0)+1;return holder.quizMeta.attempts[key]}
+function cooldownButton(btn,seconds=2){
+  if(!btn)return;const original=btn.textContent;btn.disabled=true;let left=seconds;btn.textContent=`Review & try again (${left})`;
+  const timer=setInterval(()=>{left--;if(left<=0){clearInterval(timer);btn.disabled=false;btn.textContent=original}else btn.textContent=`Review & try again (${left})`;},1000);
+}
+
+function makeMonth(prev, index, level='medium'){
+  const bands={light:[80,260],medium:[220,500],major:[420,820]};
+  const counts={light:[1,2],medium:[1,3],major:[2,3]};
+  const [lo,hi]=bands[level]||bands.medium,[cmin,cmax]=counts[level]||counts.medium;
+  let best=null,bestDistance=Infinity;
+  for(let attempt=0;attempt<45;attempt++){
+    const state={income:prev.recurringIncome??base.income,recurringIncome:prev.recurringIncome??base.income,cats:clone(base.cats)};
+    state.cats.forEach(c=>{
+      const old=prev.cats?.find(x=>x.id===c.id);
+      c.recurringDelta=old?.recurringDelta||0;
+      c.amt+=c.recurringDelta;c.plannedAmt=c.amt;
+    });
+    state.plannedIncome=state.income;state.label=['March','April','May'][index];
+    state.events=[];state.extraNeed=0;state.extraWant=0;state.quizDone=false;state.answers={};state.quizMeta={};state.difficulty=level;
+    const count=rnd(cmin,cmax),pool=[...events];let eventImpact=0;
+    for(let i=0;i<count&&pool.length;i++){
+      const e=choose(pool);pool.splice(pool.indexOf(e),1);
+      const amt=rnd(e.min,e.max),ev={...e,amt,accepted:e.kind==='optional'?null:true,emergencyUse:e.emergencyEligible?null:0};state.events.push(ev);
+      if(e.kind==='income'){state.income+=amt;eventImpact-=amt}
+      else if(e.kind==='optional'){}
+      else if(e.target==='extra'){state.extraNeed+=amt;eventImpact+=amt}
+      else {const c=state.cats.find(c=>c.id===e.target);c.amt+=amt;eventImpact+=amt}
+      if(e.recurring){
+        if(e.kind==='income')state.recurringIncome=(state.recurringIncome??base.income)+amt;
+        else {const c=state.cats.find(c=>c.id===e.target);c.recurringDelta=(c.recurringDelta||0)+amt}
+      }
+    }
+    const magnitude=Math.abs(eventImpact),mid=(lo+hi)/2,distance=Math.abs(magnitude-mid);
+    if(distance<bestDistance){best=state;bestDistance=distance}
+    if(magnitude>=lo&&magnitude<=hi)return state;
+  }
+  return best;
+}
+function fresh(){
+  const profile=clone(choose(profiles));
+  const levels=shuffleInPlace(['light','medium','major']);
+  let start={income:base.income,recurringIncome:base.income,cats:clone(base.cats)};
+  let m1=makeMonth(start,0,levels[0]);
+  let m2=makeMonth(m1,1,levels[1]);
+  let m3=makeMonth(m2,2,levels[2]);
+  return {name:'',profile,step:0,vocab:{answers:{},setsDone:[false,false,false],done:false},months:[m1,m2,m3],analysis:{answers:{},ids:[],done:false},m4:null,reflection:'',finished:false};
+}
+
+let S;
+try{S=JSON.parse(localStorage.getItem(STORE))||fresh()}catch{S=fresh()}
+if(!S.vocab)S.vocab={answers:{},setsDone:[false,false,false],done:false};
+if(!Array.isArray(S.vocab.setsDone))S.vocab.setsDone=[false,false,false];
+
+function save(){
+ try{localStorage.setItem(STORE,JSON.stringify(S))}
+ catch{progressMessage('This browser cannot save automatically. Use Save Progress to keep your work.',true)}
+}
+function progressMessage(message,error=false){
+ const el=$('#saveMessage');el.textContent=message;el.className='feedback '+(error?'no':'ok');
+}
+function validateProgress(data){
+ const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+ const num=v=>typeof v==='number'&&Number.isFinite(v);
+ const bool=v=>typeof v==='boolean';
+ const fail=()=>{throw new Error('This progress file is incomplete or damaged. Your current work has not changed.')};
+ if(!obj(data)||data.assignment!=='budgeting-review'||data.version!==1||!obj(data.state))
+   throw new Error('Choose a progress file saved from this Budgeting review.');
+ const s=data.state;
+ function safe(v,depth=0){
+   if(depth>15)fail();
+   if(v===null||bool(v)||num(v))return;
+   if(typeof v==='string'){if(v.length>50000)fail();return}
+   if(Array.isArray(v)){if(v.length>200)fail();v.forEach(x=>safe(x,depth+1));return}
+   if(!obj(v))fail();
+   for(const [k,x] of Object.entries(v)){if(['__proto__','prototype','constructor'].includes(k))fail();safe(x,depth+1)}
+ }
+ safe(s);
+ if(typeof s.name!=='string'||typeof s.reflection!=='string'||!bool(s.finished)||
+    !Number.isInteger(s.step)||s.step<0||s.step>7||!obj(s.profile)||
+    !profiles.some(p=>Object.keys(p).every(k=>s.profile[k]===p[k])))fail();
+ if(!obj(s.vocab)||!obj(s.vocab.answers)||!Array.isArray(s.vocab.setsDone)||
+    s.vocab.setsDone.length!==3||!s.vocab.setsDone.every(bool)||!bool(s.vocab.done))fail();
+ for(const [k,v] of Object.entries(s.vocab.answers)){
+   const match=/^([0-2])_([0-3])$/.exec(k);
+   if(!match||!vocabularySets[+match[1]].items[+match[2]]||typeof v!=='string'||
+      (v!==''&&!vocabularySets[+match[1]].words.includes(v)))fail();
+ }
+ const catIds=base.cats.map(c=>c.id);
+ function month(m,future=false){
+   if(!obj(m)||typeof m.label!=='string'||!num(m.income)||m.income<=0||
+      !num(m.recurringIncome)||!num(m.extraNeed)||!num(m.extraWant)||
+      !obj(m.answers)||!obj(m.quizMeta)||!Array.isArray(m.cats)||m.cats.length!==base.cats.length||
+      !Array.isArray(m.events)||(future?!bool(m.done):!bool(m.quizDone)))fail();
+   m.cats.forEach((c,i)=>{
+     const original=base.cats[i];
+     if(!obj(c)||Object.keys(original).some(k=>k!=='amt'&&c[k]!==original[k])||
+        !num(c.amt)||c.amt<0)fail();
+     for(const k of ['recurringDelta','plannedAmt','originalAmt','avg'])if(c[k]!==undefined&&!num(c[k]))fail();
+     if(c.fixedCurrent!==undefined&&c.fixedCurrent!==null&&!num(c.fixedCurrent))fail();
+   });
+   m.events.forEach(e=>{
+     const template=events.find(t=>t.title===e.title);
+     if(!obj(e)||!template||Object.keys(template).some(k=>e[k]!==template[k])||
+        !num(e.amt)||e.amt<template.min||e.amt>template.max||
+        (e.accepted!==null&&!bool(e.accepted))||
+        (e.emergencyUse!==null&&(!num(e.emergencyUse)||e.emergencyUse<0||e.emergencyUse>Math.max(0,e.amt))))fail();
+   });
+   for(const k of ['q1','q2'])if(m.answers[k]!==undefined&&typeof m.answers[k]!=='string')fail();
+   if(m.answers.impacts!==undefined&&(!obj(m.answers.impacts)||Object.entries(m.answers.impacts).some(([k,v])=>!catIds.includes(k)||typeof v!=='string')))fail();
+   if(m.quizMeta.orders!==undefined&&(!obj(m.quizMeta.orders)||Object.values(m.quizMeta.orders).some(a=>!Array.isArray(a)||a.some(v=>typeof v!=='string'))))fail();
+   if(m.quizMeta.changeOpts!==undefined&&(!Array.isArray(m.quizMeta.changeOpts)||m.quizMeta.changeOpts.some(id=>!catIds.includes(id))))fail();
+   if(m.quizMeta.recurringOpts!==undefined&&(!Array.isArray(m.quizMeta.recurringOpts)||m.quizMeta.recurringOpts.some(v=>v!=='None of these'&&!events.some(e=>e.title===v))))fail();
+   if(future&&(!obj(m.entered)||Object.entries(m.entered).some(([k,v])=>!catIds.includes(k)||!bool(v))))fail();
+ }
+ if(!Array.isArray(s.months)||s.months.length!==3)fail();
+ s.months.forEach((m,i)=>{month(m);if(m.label!==['March','April','May'][i])fail()});
+ if(!obj(s.analysis)||!obj(s.analysis.answers)||!bool(s.analysis.done)||!Array.isArray(s.analysis.ids)||
+    s.analysis.ids.some(id=>!catIds.includes(id))||Object.entries(s.analysis.answers).some(([k,v])=>!catIds.includes(k)||(v!==''&&!num(v))))fail();
+ if(s.m4!==null){month(s.m4,true);if(s.m4.label!=='Better Next Month')fail()}
+ return clone(s);
+}
+$('#saveProgressBtn').addEventListener('click',()=>{
+ save();
+ const payload={assignment:'budgeting-review',version:1,savedAt:new Date().toISOString(),state:S};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;
+ const name=(S.name||'Student').replace(/[^a-z0-9]+/gi,'_');
+ a.download=name+'_Budgeting-Review-Progress_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ progressMessage('Progress file downloaded. Keep it in OneDrive so you can load it on another device.');
+});
+$('#loadProgressBtn').addEventListener('click',()=>$('#progressFile').click());
+$('#progressFile').addEventListener('change',async e=>{
+ const input=e.target,file=input.files[0];if(!file)return;
+ try{
+   if(file.size>5*1024*1024)throw new Error('This file is too large. Choose your Budgeting review progress .json file.');
+   let data;try{data=JSON.parse(await file.text())}catch{throw new Error('This file could not be read. Choose your saved progress .json file.')}
+   const next=validateProgress(data);
+   if(!confirm('Load this saved file? It will replace the review currently shown. Cancel and use Save Progress first if you want to keep both versions.'))return;
+   S=next;$('#studentName').value=S.name;
+   document.querySelectorAll('.month').forEach(el=>{el.innerHTML=''});
+   showStep();progressMessage('Progress loaded. Continue where you left off, then save again when you stop.');save();
+ }catch(error){progressMessage(error.message,true)}
+ finally{input.value=''}
+});
+function emergencyContribution(m){return Number(m?.cats?.find(c=>c.id==='emergency')?.amt)||0}
+function emergencyUsedForMonth(m){return (m?.events||[]).reduce((sum,e)=>sum+(e.emergencyEligible?(Number(e.emergencyUse)||0):0),0)}
+function emergencyFundSnapshots(){
+  let balance=STARTING_EMERGENCY_BALANCE;
+  return S.months.map((m,mi)=>{
+    const start=balance;let available=start;
+    const eventStates=(m.events||[]).map((e,ei)=>{
+      if(!e.emergencyEligible)return {eligible:false,availableBefore:available,max:0,use:0};
+      const max=Math.max(0,Math.min(Number(e.amt)||0,available));
+      let use=e.emergencyUse===null?0:Number(e.emergencyUse)||0;
+      use=Math.max(0,Math.min(use,max));
+      if(e.emergencyUse!==null)e.emergencyUse=use;
+      const availableBefore=available;available-=use;
+      return {eligible:true,availableBefore,max,use};
+    });
+    const used=start-available,contribution=emergencyContribution(m),end=available+contribution;
+    balance=end;
+    return {start,used,contribution,end,eventStates};
+  });
+}
+function normalizeEmergencyUses(){emergencyFundSnapshots()}
+function uncoveredExtraNeed(m){return Math.max(0,(Number(m.extraNeed)||0)-emergencyUsedForMonth(m))}
+function totals(m){
+  const t={need:0,want:0,save:0};
+  m.cats.forEach(c=>t[c.type]+=Number(c.amt)||0);
+  t.need += uncoveredExtraNeed(m);
+  t.want += Number(m.extraWant)||0;
+  const spend=t.need+t.want+t.save;
+  const diff=m.income-spend;
+  return {...t,spend,diff,needPct:t.need/m.income*100,wantPct:t.want/m.income*100,savePct:t.save/m.income*100};
+}
+function isBalanced(m){return Math.abs(totals(m).diff)<.01}
+function bucketTotals(m){
+  let giving=0,saving=0,spending=0;
+  m.cats.forEach(c=>{
+    const v=Number(c.amt)||0;
+    if(c.bucket==='giving')giving+=v; else if(c.bucket==='saving')saving+=v; else spending+=v;
+  });
+  spending+=uncoveredExtraNeed(m)+(Number(m.extraWant)||0);
+  return {giving,saving,spending};
+}
+function zeroBucketHtml(m){const z=bucketTotals(m);return `<div class="zero-buckets"><div class="zb"><small>Zero-Based • Giving</small><strong>${money(z.giving)}</strong></div><div class="zb"><small>Zero-Based • Saving</small><strong>${money(z.saving)}</strong></div><div class="zb"><small>Zero-Based • Spending</small><strong>${money(z.spending)}</strong></div></div><div class="live-note">These are the zero-based sections you are used to seeing. The 50-30-20 view below is a second way to analyze the same budget.</div>`}
+function minFor(c,m=null,mode='month'){
+  let floor=c.min??0;
+  if(c.id==='groceries'){
+    if(mode==='month'&&m){
+      // Groceries can be trimmed, but a student cannot erase costs that already happened.
+      // Allow at most $50 of savings from the event-adjusted grocery amount, never below $200.
+      floor=Math.max(200,eventBaselineFor(m,c)-50);
+    } else floor=Math.max(200,floor);
+  }
+  return Math.round(floor);
+}
+function canEdit(c,mode='month'){return mode==='m4'?!!c.futureEditable:!!c.monthEditable}
+function lockedLabel(c,mode='month'){
+  if(c.fixed||!c.futureEditable)return 'Fixed';
+  return mode==='month'?'Set for Month':'Fixed';
+}
+
+function completionState(){
+  return [
+    !!S.vocab?.done,
+    true,
+    !!S.months[0].quizDone,
+    !!S.months[1].quizDone,
+    !!S.months[2].quizDone,
+    !!S.analysis.done,
+    !!S.m4?.done,
+    !!S.finished
+  ];
+}
+function progress(){
+ const labels=['Vocabulary Warm-Up','Starting Budget','Month 1','Month 2','Month 3','3-Month Analysis','Better Next Month','Finish'];
+ const done=completionState();
+ $('#progress').innerHTML=labels.map((x,i)=>{
+   const locked=!S.vocab?.done&&i>0;
+   return `<button type="button" class="pill ${done[i]?'done':''} ${i===S.step?'active':''} ${locked?'locked-pill':''}" data-nav="${i}" ${locked?'disabled aria-disabled="true"':''}>${done[i]?'✓ ':''}${x}${locked?' 🔒':''}</button>`;
+ }).join('');
+}
+function summary(){
+  const el=$('#summarybar');
+  if(S.step===0){
+    el.innerHTML=`<span><strong>Vocabulary Warm-Up</strong></span><span>${S.vocab?.done?'✓ Complete — the budgeting activity is unlocked.':'Match the finance vocabulary before beginning the budgeting scenario.'}</span>`;
+  } else if(S.step>=2 && S.step<=4){
+    const m=S.months[S.step-2],t=totals(m); const cls=Math.abs(t.diff)<.01?'good':'bad';
+    el.innerHTML=`<span><strong>${m.label}</strong></span><span>Income <strong>${money(m.income)}</strong></span><span>Planned <strong>${money(t.spend)}</strong></span><span class="diff ${cls}">${Math.abs(t.diff)<.01?'<strong>✓ ZERO-BASED</strong>':t.diff>0?`<strong>${money(t.diff)} LEFT TO ALLOCATE</strong>`:`<strong>${money(Math.abs(t.diff))} OVER BUDGET</strong>`}</span>`;
+  } else if(S.step===6 && S.m4){
+    const t=totals(S.m4),cls=Math.abs(t.diff)<.01?'good':'bad';
+    el.innerHTML=`<span><strong>Better Next Month</strong></span><span>Income <strong>${money(S.m4.income)}</strong></span><span>Planned <strong>${money(t.spend)}</strong></span><span class="diff ${cls}">${Math.abs(t.diff)<.01?'<strong>✓ ZERO-BASED</strong>':t.diff>0?`<strong>${money(t.diff)} LEFT TO ALLOCATE</strong>`:`<strong>${money(Math.abs(t.diff))} OVER BUDGET</strong>`}</span>`;
+  } else if(S.step===1) el.innerHTML='<span><strong>Starting Budget</strong></span><span>Read the story and study the zero-based plan before Month 1 begins.</span>'; else el.innerHTML='<span><strong>Budget Adjustment Challenge</strong></span><span>Complete each required section to unlock the PDF.</span>';
+}
+
+function vocabSelectHtml(setIndex,itemIndex,set,item){
+  const key=`${setIndex}_${itemIndex}`,selected=S.vocab?.answers?.[key]||'';
+  const opts=['',...set.words].map(w=>`<option value="${w}" ${selected===w?'selected':''}>${w||'Choose a word...'}</option>`).join('');
+  return `<select aria-label="Vocabulary match ${itemIndex+1}" data-vocab="${setIndex},${itemIndex}">${opts}</select>`;
+}
+function renderVocab(){
+  S.vocab=S.vocab||{answers:{},setsDone:[false,false,false],done:false};
+  const html=vocabularySets.map((set,si)=>`<div class="vocab-set"><div class="vocab-tier">${set.title.includes('Tier III')&&!set.title.includes('+')?'Tier III vocabulary':set.title.includes('+')?'Tier II and Tier III vocabulary':'Tier II vocabulary'}</div><h3>${set.title}</h3><div class="wordbank">${set.words.map(w=>`<span class="wordchip">${w}</span>`).join('')}</div>${set.items.map((item,ii)=>`<div class="vocab-row"><div>${item.definition}</div><div>${vocabSelectHtml(si,ii,set,item)}</div></div>`).join('')}<div class="actions"><button class="btn ${S.vocab.setsDone[si]?'secondary':'primary'}" type="button" data-checkvocab="${si}">${S.vocab.setsDone[si]?'✓ Set Complete — Recheck':'Check Set '+(si+1)}</button></div><div class="feedback" id="vocabfb_${si}">${S.vocab.setsDone[si]?'Correct. All matches in this set are complete.':''}</div></div>`).join('');
+  $('#vocab').innerHTML=`<div class="card"><h2>Finance Vocabulary Warm-Up</h2><p>Before beginning the budgeting scenario, match each definition to the correct vocabulary word. The definitions below use the words the way you will see them in this activity and in personal finance.</p>${html}${S.vocab.done?`<div class="vocab-complete"><strong>✓ Vocabulary complete.</strong><br>The full Budget Adjustment Challenge is now unlocked.<div class="actions"><button class="btn primary" id="startBudget">Start the Budgeting Activity</button></div></div>`:''}</div>`;
+  document.querySelectorAll('[data-vocab]').forEach(sel=>{
+    const [si,ii]=sel.dataset.vocab.split(',').map(Number),key=`${si}_${ii}`,answer=S.vocab.answers[key]||'';
+    if(S.vocab.setsDone[si])sel.classList.add(answer===vocabularySets[si].items[ii].word?'correct':'');
+  });
+}
+function checkVocabSet(si){
+  const set=vocabularySets[si];let correct=0,all=true;
+  set.items.forEach((item,ii)=>{
+    const el=document.querySelector(`[data-vocab="${si},${ii}"]`),key=`${si}_${ii}`;
+    const val=el?.value||'';S.vocab.answers[key]=val;
+    const ok=val===item.word;if(ok)correct++;else all=false;
+    if(el){el.classList.toggle('correct',ok);el.classList.toggle('wrong',!ok)}
+  });
+  S.vocab.setsDone[si]=all;
+  S.vocab.done=S.vocab.setsDone.every(Boolean);
+  save();progress();summary();
+  const fb=$(`#vocabfb_${si}`);if(fb){fb.textContent=all?'Correct. All matches in this set are complete.':`${correct} of ${set.items.length} correct. Review the highlighted matches and try again.`;fb.className='feedback '+(all?'ok':'no')}
+  if(S.vocab.done){renderVocab();progress();summary()}
+}
+
+function emergencyChoiceButtons(mi,ei,e,state){
+ const max=Math.round(state.max||0),selected=e.emergencyUse;
+ if(max<=0)return `<div class="ef-panel"><strong>Emergency Fund Balance: $0 available for this event.</strong><div class="ef-mini">This event qualifies as an emergency, but there is no emergency-fund money available right now. The monthly budget must cover it.</div><div class="actions"><button type="button" class="ef-choice ${selected===0?'selected':''}" data-efuse="${mi},${ei},0">Use $0 from fund</button></div></div>`;
+ const part=Math.max(25,Math.round((max/2)/25)*25),choices=[0];
+ if(part>0&&part<max)choices.push(part);if(!choices.includes(max))choices.push(max);
+ return `<div class="ef-panel"><strong>Emergency Fund available before this event: ${money(state.availableBefore)}</strong><div class="ef-mini">Because this expense is unexpected and necessary, you may use the existing emergency fund. You cannot use it for ordinary bills or wants.</div><div class="actions">${choices.map(v=>`<button type="button" class="ef-choice ${selected!==null&&Number(selected)===v?'selected':''}" data-efuse="${mi},${ei},${v}">${v===0?'Use $0':v===max?`Use maximum (${money(v)})`:`Use part (${money(v)})`}</button>`).join('')}</div><div class="ef-mini">${selected===null?'Choose how much of the emergency fund to use.':`Emergency fund will cover ${money(Number(selected)||0)}. This month’s budget must cover the remaining ${money(Math.max(0,e.amt-(Number(selected)||0)))}.`}</div></div>`;
+}
+function emergencySummaryHtml(mi){
+ const snap=emergencyFundSnapshots()[mi];if(!snap)return '';
+ return `<div class="ef-summary"><div class="ef-box"><small>Emergency Fund • Start</small><strong>${money(snap.start)}</strong></div><div class="ef-box"><small>Used This Month</small><strong>${money(snap.used)}</strong></div><div class="ef-box"><small>Monthly Contribution</small><strong>${money(snap.contribution)}</strong></div><div class="ef-box"><small>Projected End Balance</small><strong>${money(snap.end)}</strong></div></div><p class="live-note">The emergency-fund balance is money saved from earlier months. The monthly contribution is new money being added this month. Only qualifying emergencies can use the existing balance.</p>`;
+}
+function eventHtml(m,mi){
+ const snap=emergencyFundSnapshots()[mi];
+ return m.events.map((e,ei)=>{
+  let display=(e.amt>=0?'+':'-')+money(Math.abs(e.amt));
+  const tag=e.emergencyEligible?'Emergency-eligible':e.recurring?'Monthly change':e.kind==='optional'?'Your choice':'One-time change';
+  const ef=e.emergencyEligible?emergencyChoiceButtons(mi,ei,e,snap.eventStates[ei]):'';
+  return `<div class="event"><div class="tag">${tag}</div><div><strong>${e.icon} ${e.title}</strong></div><div class="amt">${display}</div><div class="mini">${S.profile.name}: ${e.desc}</div>${ef}${e.kind==='optional'?`<div class="actions"><button class="btn ${e.accepted===true?'primary':'secondary'}" data-opt="${mi},${ei},1">Go / Spend ${money(e.amt)}</button><button class="btn ${e.accepted===false?'primary':'secondary'}" data-opt="${mi},${ei},0">Skip / Spend $0</button></div>`:''}</div>`
+ }).join('');
+}
+
+function budgetHtml(m,mi,editable=true){
+ const order=['giving','saving','spending'];
+ const names={giving:'Giving',saving:'Saving',spending:'Spending'};
+ let rows='';
+ order.forEach(bucket=>{
+   rows+=`<tr class="group-row"><td colspan="5">${names[bucket]}</td></tr>`;
+   m.cats.forEach((c,ci)=>{
+     if((c.bucket||'spending')!==bucket)return;
+     const planned=c.plannedAmt??base.cats.find(x=>x.id===c.id)?.amt??c.amt;
+     rows+=`<tr><td>${c.name}</td><td><span class="type ${c.type}">${c.type==='need'?'Need':c.type==='want'?'Want':'Savings'}</span></td><td>${money(planned)}</td><td id="amount_${mi}_${ci}">${money(c.amt)}</td><td>${editable&&canEdit(c,'month')?`<input aria-label="${c.name}" type="number" step="1" min="${minFor(c,m,'month')}" value="${Math.round(c.amt)}" data-budget="${mi},${ci}"><div class="minwarn" id="min_${mi}_${ci}"></div>`:`<span class="locked">${lockedLabel(c,'month')}</span>`}</td></tr>`;
+   });
+   if(bucket==='spending'&&m.extraNeed){const used=emergencyUsedForMonth(m),uncovered=uncoveredExtraNeed(m);rows+=`<tr><td><strong>Unexpected one-time needs</strong>${used?`<div class="delta">${money(used)} paid from Emergency Fund</div>`:''}</td><td><span class="type need">Need</span></td><td>—</td><td><strong>${money(uncovered)}</strong></td><td><span class="locked">${used?'After EF Use':'Required'}</span></td></tr>`;}
+   if(bucket==='spending'&&m.extraWant)rows+=`<tr><td><strong>Optional one-time wants</strong></td><td><span class="type want">Want</span></td><td>—</td><td><strong>${money(m.extraWant)}</strong></td><td><span class="locked">Chosen</span></td></tr>`;
+ });
+ return `<table class="budget-table"><thead><tr><th>Category</th><th>50-30-20</th><th>Normal Plan</th><th>This Month</th><th>Adjust</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function benchHtml(m){const t=totals(m);return `<div class="bench"><div class="b"><small>Needs • about 50% or less</small><div class="big">${pct(t.needPct)}</div></div><div class="b"><small>Wants • usually around 30%</small><div class="big">${pct(t.wantPct)}</div></div><div class="b"><small>Savings • more than 20%</small><div class="big">${pct(t.savePct)}</div></div></div>`}
+
+function benchmarkAnswer(m){const t=totals(m),n=t.needPct>50,s=t.savePct<=20;if(n&&s)return'both';if(n)return'needs';if(s)return'savings';return'neither'}
+function biggestChangedCategory(m){
+  const changed=m.cats.map(c=>({c,d:Math.abs((Number(c.amt)||0)-(Number(c.plannedAmt??c.amt)||0))})).filter(x=>x.d>.01).sort((a,b)=>b.d-a.d);
+  return changed[0]?.c || m.cats.find(c=>canEdit(c,'month'));
+}
+function recurringEvent(m){return m.events.find(e=>e.recurring)}
+
+function eventBaselineFor(m,c){
+  let v=Number(c.plannedAmt??c.amt)||0;
+  m.events.forEach(e=>{ if(e.kind==='expense' && e.target===c.id) v+=Number(e.amt)||0; });
+  return v;
+}
+function impactCandidates(m,mode='month'){
+  return m.cats.filter(c=>canEdit(c,mode)).map(c=>{
+    const reference=mode==='m4' ? Math.round(averageExact(c.id)) : eventBaselineFor(m,c);
+    const current=Number(c.amt)||0, delta=current-reference, abs=Math.abs(delta);
+    const ratio=reference>0?abs/reference:(current>0?1:0), zeroed=reference>0&&current===0;
+    const qualifies=zeroed||ratio>=0.50||abs>=150;
+    return {c,reference,current,delta,abs,ratio,zeroed,qualifies,score:(zeroed?3:0)+ratio+(abs/300)};
+  }).filter(x=>x.qualifies).sort((a,b)=>b.score-a.score).slice(0,2);
+}
+function impactCopy(item){
+  const {c,reference,current,delta}=item,down=delta<0,change=`${money(reference)} to ${money(current)}`;
+  const opts=(correct,w1,w2,w3)=>({correct:'a',pairs:[['a',correct],['b',w1],['c',w2],['d',w3]]});
+  const prompt=`You changed ${c.name} from ${change}. What is the most likely real-life impact?`;let o;
+  if(c.id==='shopping') o=down?opts('You would need to delay or avoid nonessential purchases this month.','You could probably buy the same things because the budget amount is only a plan.','The lower shopping amount would automatically make another bill cheaper.','This change would mainly affect your fixed expenses.'):opts('You would have more room for nonessential purchases, so less money can go somewhere else.','The larger shopping budget would increase your take-home pay.','Your fixed expenses would automatically decrease.','The change would have no effect on any other priority.');
+  else if(c.id==='dining') o=down?opts('You would need to eat out less and rely more on meals prepared at home.','You could keep eating out the same amount because the budget is only an estimate.','The smaller dining budget would automatically lower grocery prices.','This change would mostly affect rent and insurance.'):opts('You could eat out more often, but that money must come from another part of the budget.','The larger dining budget would raise your income.','Your fixed expenses would automatically fall.','Your savings would increase without another change.');
+  else if(c.id==='entertainment'||c.id==='personal') o=down?opts('You would need to cut back on paid fun or choose cheaper or free activities.','You could keep the same activities because the budget number does not affect real spending.','The cut would automatically lower insurance costs.','This change would increase income.'):opts('You would have more money for fun, but less money is available for other priorities.','The increase would automatically reduce fixed bills.','The increase would raise income by the same amount.','Nothing else in a zero-based budget would need to change.');
+  else if(c.id==='subscriptions') o=down?opts('You may need to cancel or downgrade one or more subscriptions.','You can keep every subscription because planned amounts do not affect actual choices.','The lower amount would automatically reduce rent.','The change would increase take-home pay.'):opts('You could add or keep more subscriptions, but another category would have less room.','Your income would automatically rise.','Fixed expenses would automatically fall.','The added subscriptions would create more savings.');
+  else if(c.id==='groceries') o=down?opts('You would need a realistic plan to spend less on food, such as cheaper meals or fewer extras.','You could buy the same groceries and assume the total will somehow stay within the lower amount.','The change would automatically reduce rent.','The change would increase income.'):opts('You have more room for food costs, but that leaves less money for other categories.','A higher grocery budget means grocery prices will rise.','Your income increases with the grocery budget.','Savings automatically increases too.');
+  else if(c.id==='utilities') o=down?opts('You may need to conserve more, and some parts of the bill may still be outside your control.','You can guarantee a lower utility bill simply by entering a smaller budget amount.','The lower amount would reduce rent.','The lower amount would increase income.'):opts('You are planning for higher utility costs, so less money is available elsewhere.','The higher budget amount makes utility rates increase.','Income automatically rises to match the higher amount.','Savings must also increase.');
+  else if(c.id==='gas') o=down?opts('You may need to drive less, combine trips, carpool, or find cheaper transportation.','You can drive exactly the same amount because changing the budget guarantees lower gas costs.','The change would automatically lower rent.','The change would increase income.'):opts('You have more room for transportation costs, but another category gets less money.','The higher amount guarantees gas prices will rise.','Income automatically increases.','Fixed bills automatically fall.');
+  else if(c.type==='save') o=down?opts('You have more money available now, but you are making less progress toward future goals or emergencies.','Reducing savings makes the same money available both now and later.','The change automatically reduces rent.','The change increases income.'):opts('You are building future security faster, but less money is available for current spending.','Saving more automatically increases income by the same amount.','Fixed bills decrease when savings increases.','More saving creates more room for wants without another change.');
+  else if(c.id==='giving') o=down?opts('You would have less set aside for giving and more available for other priorities.','You could give the same amount because lowering the budget does not change the plan.','The change would reduce income.','The change would raise fixed expenses.'):opts('You would set aside more for giving, so another part of the budget must have less.','Giving more automatically increases income.','Fixed bills would fall.','Savings would automatically increase too.');
+  else o=down?opts(`You would need to actually live with less money in ${c.name}, not just change the number on the budget.`,`You could keep spending the same because the budget is only a number.`,`The change would automatically increase income.`,`Nothing else in a zero-based budget would be affected.`):opts(`You would have more room in ${c.name}, which means less money is available somewhere else.`,`Your income would automatically increase.`,`Fixed bills would automatically decrease.`,`Nothing else in the budget would be affected.`);
+  return {prompt,...o};
+}
+function impactQuestionsHtml(m,mi,mode='month'){
+  const items=impactCandidates(m,mode);if(!items.length)return '';
+  return `<div class="impact-wrap"><h3 class="impact-title"><span class="impact-badge">Impact Check</span> Think beyond the math</h3><p class="impact-note">A budget number only works if the lifestyle behind it can work too. These questions appear when you make a large change.</p>${items.map(item=>{const key=item.c.id,q=impactCopy(item),ans=m.answers?.impacts?.[key]||'';return `<div class="q"><strong>${q.prompt}</strong>${choiceHtml(m,`impact_${mode}_${key}`,`impact${mi}_${key}`,q.pairs,ans)}<div class="feedback" id="impactfb_${mi}_${key}"></div></div>`}).join('')}</div>`;
+}
+function checkImpactQuestions(m,mi,mode='month'){
+  const items=impactCandidates(m,mode);let all=true;m.answers=m.answers||{};m.answers.impacts=m.answers.impacts||{};
+  items.forEach(item=>{const key=item.c.id,q=impactCopy(item),val=document.querySelector(`input[name="impact${mi}_${key}"]:checked`)?.value||'';m.answers.impacts[key]=val;const ok=val===q.correct;if(!ok)all=false;const fb=$(`#impactfb_${mi}_${key}`);if(fb){const n=ok?attempts(m,`impact_${key}`):addAttempt(m,`impact_${key}`);fb.textContent=ok?'Correct.':n>=2?`Changing ${item.c.name} on paper only works if ${S.profile.name}'s real choices can fit the new amount. Look for the option that describes that tradeoff.`:'Think about what would actually have to change in day-to-day life for that budget amount to work.';fb.className='feedback '+(ok?'ok':'no')}});
+  return all;
+}
+
+function benchmarkChoices(mi,m){
+  const t=totals(m);m.quizMeta=m.quizMeta||{};let prompt,correct,pairs;
+  if(mi===0){correct=benchmarkAnswer(m);prompt=`Which statement best evaluates ${m.label}'s final 50-30-20 percentages?`;pairs=[['needs',`Needs are above 50% (${pct(t.needPct)}), while Savings are above 20%`],['savings',`Needs are 50% or less, while Savings are 20% or less (${pct(t.savePct)})`],['both','Needs are above 50% and Savings are 20% or less'],['neither','Needs are 50% or less and Savings are above 20%']]}
+  else if(mi===1){correct=t.savePct>20?'above':'low';prompt=`${S.profile.name} is saving ${pct(t.savePct)} this month. What does that tell you?`;pairs=[['above','Savings are above the 20% goal'],['low','Savings are 20% or less and should get more attention'],['exact','Savings must be exactly 20% for the budget to work'],['none','A zero-based budget can ignore the savings percentage']]}
+  else {correct=t.needPct<=50?'ok':'over';prompt=`Needs are ${pct(t.needPct)} this month. Which conclusion is correct?`;pairs=[['ok','Needs are at or below the 50% guideline'],['over','Needs are above the 50% guideline'],['exact','Needs must equal exactly 50%'],['wants','This percentage only tells us whether Wants are too high']]}
+  return {prompt,correct,html:choiceHtml(m,`bench_${mi}`,`bench${mi}`,pairs,m.answers?.q1||'')};
+}
+
+function secondQuestion(m,mi){
+  m.quizMeta=m.quizMeta||{};
+  if(mi===0){const pairs=[['a','Every dollar of income has a job and the difference is $0'],['b','There is $0 budgeted for wants'],['c','Savings must equal exactly 20%'],['d','Every category must have the same amount']];return {kind:'zero',prompt:'What does zero-based mean for this month?',correct:'a',html:choiceHtml(m,'zero','second0',pairs,m.answers?.q2||'')}}
+  const rec=recurringEvent(m);
+  if(rec){if(!m.quizMeta.recurringOpts){const distract=m.events.filter(e=>e!==rec).map(e=>e.title).slice(0,2);m.quizMeta.recurringOpts=shuffleInPlace([rec.title,...distract,'None of these'].slice(0,4));save()}const opts=m.quizMeta.recurringOpts,key=String(opts.indexOf(rec.title));return {kind:'recurring',prompt:'Which event will continue affecting future monthly budgets?',correct:key,html:opts.map((l,i)=>`<label><input type="radio" name="second${mi}" value="${i}" ${m.answers?.q2===String(i)?'checked':''}> ${l}</label>`).join('')}}
+  const big=biggestChangedCategory(m);
+  if(!m.quizMeta.changeOpts||m.quizMeta.changeCorrect!==big.id){const others=shuffleInPlace(m.cats.filter(c=>c.id!==big.id).map(c=>c.id)).slice(0,3);m.quizMeta.changeOpts=shuffleInPlace([big.id,...others]);m.quizMeta.changeCorrect=big.id;save()}
+  const opts=m.quizMeta.changeOpts.map(id=>m.cats.find(c=>c.id===id)).filter(Boolean),key=String(opts.findIndex(c=>c.id===big.id));
+  return {kind:'change',prompt:'Which category finished furthest from its normal planned amount?',correct:key,html:opts.map((c,i)=>`<label><input type="radio" name="second${mi}" value="${i}" ${m.answers?.q2===String(i)?'checked':''}> ${c.name}</label>`).join('')};
+}
+
+function monthQuiz(m,mi){
+ const b=benchmarkChoices(mi,m),q2=secondQuestion(m,mi);
+ m.q2kind=q2.kind;
+ return `<div class="quiz"><h3>Budget Check</h3>${!isBalanced(m)?`<div class="status info">Balance the budget to $0 before answering the check questions.</div>`:`
+ <div class="q"><strong>1. ${b.prompt}</strong>${b.html}<div class="feedback" id="fb1_${mi}"></div></div>
+ <div class="q"><strong>2. ${q2.prompt}</strong>${q2.html}<div class="feedback" id="fb2_${mi}"></div></div>
+ ${impactQuestionsHtml(m,mi,'month')}
+ <button class="btn primary" data-checkmonth="${mi}">${m.quizDone?'Recheck & Continue':'Check & Continue'}</button>`}</div>`;
+}
+function renderIntro(){
+ const start={income:base.income,cats:clone(base.cats),extraNeed:0,extraWant:0,locked:true};
+ const t=totals(start);
+ $('#intro').innerHTML=`<div class="card"><h2>${S.profile.name}'s Budget Story</h2><p>${S.profile.story}</p><p>After some trial and error, ${S.profile.name} finally has a monthly budget that works. Take-home pay is <strong>${money(base.income)}</strong>, every dollar has a job, and the plan is zero-based.</p><div class="status info"><strong>Emergency Fund already saved: ${money(STARTING_EMERGENCY_BALANCE)}</strong><br>${S.profile.name} built this balance before the activity begins. The normal budget below also puts <strong>${money(base.cats.find(c=>c.id==='emergency').amt)}</strong> into the Emergency Fund each month. If a true emergency happens, some of the existing balance can be used instead of forcing the entire emergency into that month’s budget.</div><h3>Normal Monthly Budget</h3>${budgetHtml(start,'intro',false)}${zeroBucketHtml(start)}${benchHtml(start)}<div class="status good">✓ Income ${money(base.income)} − Planned Spending ${money(t.spend)} = $0</div><p class="mini">This is the plan when everything goes as expected. Next, real life starts changing the numbers.</p><div class="actions"><button class="btn primary" id="startMonth1">Start Month 1</button></div></div>`;
+}
+
+function monthStatusHtml(m){const t=totals(m);return Math.abs(t.diff)<.01?'<div class="status good">✓ Balanced. Every dollar now has a job.</div>':`<div class="status bad">${t.diff>0?`You still need to allocate ${money(t.diff)}.`:`You need to reduce spending by ${money(Math.abs(t.diff))}.`}</div>`}
+function renderMonth(mi){
+ const m=S.months[mi];
+ const optionalPending=m.events.some(e=>e.kind==='optional'&&e.accepted===null);
+ const emergencyPending=m.events.some(e=>e.emergencyEligible&&e.emergencyUse===null);
+ document.querySelector('#m'+(mi+1)).innerHTML=`<div class="card"><h2>${m.label}: Life Happens</h2><p>${S.profile.name} started ${m.label} with a plan. Then the month took an unexpected turn.</p><div class="eventgrid">${eventHtml(m,mi)}</div>${emergencySummaryHtml(mi)}${optionalPending?'<div class="status info">Make a choice for the optional event before finishing the month.</div>':''}${emergencyPending?'<div class="status info">A true emergency occurred. Decide whether to use the Emergency Fund before finishing the month.</div>':''}<h3>${m.label} Updated Budget</h3><p class="mini">The changes above have already been applied. Rebalance the budget until every dollar has a job and the difference is $0. Some costs are already set for this month; adjust only the categories you can realistically control. Groceries can be reduced, but only within a realistic limit. The totals and percentages update while you type.</p>${budgetHtml(m,mi,true)}${m.quizDone?'<div class="status good">✓ This month is complete. You may still revise it; if you do, recheck the month afterward.</div>':''}<div id="zerob_${mi}">${zeroBucketHtml(m)}</div><div id="status_${mi}">${monthStatusHtml(m)}</div><div id="bench_${mi}">${benchHtml(m)}</div><div id="quizwrap_${mi}">${monthQuiz(m,mi)}</div></div>`;
+}
+function refreshMonthLive(mi){
+ const m=S.months[mi];
+ const z=$('#zerob_'+mi),st=$('#status_'+mi),b=$('#bench_'+mi),q=$('#quizwrap_'+mi);
+ if(z)z.innerHTML=zeroBucketHtml(m); if(st)st.innerHTML=monthStatusHtml(m); if(b)b.innerHTML=benchHtml(m); if(q)q.innerHTML=monthQuiz(m,mi);
+ m.cats.forEach((c,ci)=>{const cell=$('#amount_'+mi+'_'+ci);if(cell)cell.textContent=money(c.amt)});
+ summary();
+}
+
+function categoryValues(id){return S.months.map(m=>Number(m.cats.find(c=>c.id===id)?.amt)||0)}
+function averageExact(id){const vals=categoryValues(id);return vals.reduce((a,b)=>a+b,0)/vals.length}
+function avgFor(id){return Math.round(averageExact(id))}
+function ensureAnalysisIds(){
+  if(S.analysis.ids?.length)return;
+  const expenseCats=base.cats.filter(c=>c.bucket==='spending');
+  const ranked=expenseCats.map(c=>{const v=categoryValues(c.id);return {id:c.id,range:Math.max(...v)-Math.min(...v)}}).filter(x=>x.range>=15).sort((a,b)=>b.range-a.range);
+  const count=Math.min(ranked.length, rnd(2,4));
+  const strong=ranked.filter(x=>x.range>=50);
+  const selected=[];
+  strong.slice(0,Math.min(2,strong.length,count)).forEach(x=>selected.push(x.id));
+  const rest=ranked.filter(x=>!selected.includes(x.id)).sort(()=>Math.random()-.5);
+  while(selected.length<count && rest.length)selected.push(rest.shift().id);
+  if(selected.length<2){expenseCats.slice(0,2).forEach(c=>{if(!selected.includes(c.id))selected.push(c.id)})}
+  S.analysis.ids=selected; save();
+}
+function analyses(){
+ ensureAnalysisIds();
+ const labels=Object.fromEntries(base.cats.map(c=>[c.id,c.name]));
+ const ids=S.analysis.ids;
+ $('#analysis').innerHTML=`<div class="card"><h2>Three-Month Budget Analysis</h2><p>Some categories stayed close to the original plan. Others changed because of the month's problem or because you rebalanced the budget. Use the final revised monthly amounts below to practice finding a realistic monthly average.</p><p class="mini">Add the three monthly amounts and divide by 3. Round to the nearest dollar.</p><table class="analysis-table"><thead><tr><th>Category</th><th>March</th><th>April</th><th>May</th><th>Your Average</th></tr></thead><tbody>${ids.map(id=>{const vals=categoryValues(id),range=Math.max(...vals)-Math.min(...vals);return `<tr><td class="changed">${labels[id]}<div class="delta">Changed by as much as ${money(range)}</div></td>${vals.map(v=>`<td>${money(v)}</td>`).join('')}<td><input type="number" min="0" step="1" data-avg="${id}" value="${S.analysis.answers[id]??''}" style="max-width:110px"></td></tr>`}).join('')}</tbody></table><div id="avgFeedback">${S.analysis.done?'<div class="status good">✓ Selected averages are complete.</div>':''}</div><div class="actions"><button class="btn primary" id="checkAverages">Check Averages & Continue</button></div></div>`;
+}
+function buildM4(){
+ if(S.m4)return;
+ const lastRecurring=clone(S.months[2]);
+ const m={label:'Better Next Month',income:lastRecurring.recurringIncome??base.income,recurringIncome:lastRecurring.recurringIncome??base.income,cats:clone(base.cats),events:[],extraNeed:0,extraWant:0,answers:{},quizMeta:{},done:false,entered:{}};
+ m.cats.forEach(c=>{
+   const month3=S.months[2].cats.find(x=>x.id===c.id);
+   c.recurringDelta=month3?.recurringDelta||0;
+   c.fixedCurrent=canEdit(c,'m4')?null:c.amt+c.recurringDelta;
+   c.amt=canEdit(c,'m4')?0:c.fixedCurrent;
+   c.originalAmt=base.cats.find(x=>x.id===c.id).amt;
+   c.avg=Math.round(averageExact(c.id));
+ });
+ S.m4=m; save();
+}
+function m4CompleteEntries(m){return m.cats.filter(c=>canEdit(c,'m4')).every(c=>m.entered?.[c.id]===true)}
+function m4Table(m){
+ const order=['giving','saving','spending'],names={giving:'Giving',saving:'Saving',spending:'Spending'};let rows='';
+ order.forEach(bucket=>{
+  rows+=`<tr class="group-row"><td colspan="5">${names[bucket]}</td></tr>`;
+  m.cats.forEach((c,ci)=>{if((c.bucket||'spending')!==bucket)return;const avg=Math.round(averageExact(c.id));
+   rows+=`<tr><td>${c.name}</td><td><span class="type ${c.type}">${c.type==='need'?'Need':c.type==='want'?'Want':'Savings'}</span></td><td>${money(c.originalAmt)}</td><td>${money(avg)}</td><td>${canEdit(c,'m4')?`<input class="${m.entered?.[c.id]?'':'pending'}" aria-label="New budget for ${c.name}" type="number" step="1" min="${minFor(c,m,'m4')}" value="${m.entered?.[c.id]?Math.round(c.amt):''}" placeholder="Enter amount" data-budget="m4,${ci}"><div class="minwarn" id="min_m4_${ci}"></div>`:`<span class="locked">${money(c.amt)} fixed</span>`}</td></tr>`;
+  });
+ });
+ return `<table class="budget-table m4-table"><thead><tr><th>Category</th><th>50-30-20</th><th>Original Perfect Budget</th><th>3-Month Average</th><th>New Monthly Budget</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function m4StatusHtml(m){
+ if(!m4CompleteEntries(m))return `<div class="status info">Enter a new monthly amount for every adjustable category. Fixed categories are already carried forward for you.</div>`;
+ const t=totals(m);return Math.abs(t.diff)<.01?'<div class="status good">✓ The improved budget is zero-based.</div>':`<div class="status bad">${t.diff>0?`Allocate ${money(t.diff)} more.`:`Reduce spending by ${money(Math.abs(t.diff))}.`}</div>`;
+}
+function fixedRecurringNoteHtml(m){
+  const changed=m.cats.filter(c=>!canEdit(c,'m4')&&Math.abs(Number(c.recurringDelta)||0)>.01);if(!changed.length)return '';
+  return `<div class="status info"><strong>Known fixed expenses beat the average.</strong><br>${changed.map(c=>`${c.name} averaged ${money(Math.round(averageExact(c.id)))} across the three months, but its current known monthly amount is ${money(c.amt)}. The fixed amount is carried forward automatically.`).join('<br>')}</div>`;
+}
+function m4QuestionHtml(m){
+ if(!m4CompleteEntries(m)||!isBalanced(m))return '';
+ const pairs=[['needs','Needs are over 50%, while Savings are above 20%'],['savings','Needs are 50% or less, while Savings are 20% or less'],['both','Needs are over 50% and Savings are 20% or less'],['neither','Needs are 50% or less and Savings are above 20%']];
+ return `<div class="q"><strong>Look at the improved plan. Which statement best describes it?</strong>${choiceHtml(m,'m4bench','m4bench',pairs,m.answers?.q1||'')}<div id="m4fb" class="feedback"></div></div>${impactQuestionsHtml(m,'m4','m4')}<div class="actions"><button class="btn primary" id="lockM4">Check New Budget & Continue</button></div>`;
+}
+
+function renderM4(){
+ if(!S.analysis.done){$('#m4').innerHTML=`<div class="card"><h2>Build a Better Next Month</h2><div class="status info">This page uses your completed three-month averages. You can view it now, but finish the 3-Month Analysis before building the new budget.</div></div>`;return}
+ buildM4(); const m=S.m4;
+ const efEnd=emergencyFundSnapshots()[2]?.end??STARTING_EMERGENCY_BALANCE;
+ $('#m4').innerHTML=`<div class="card"><h2>Build a Better Next Month</h2><div class="status info"><strong>Emergency Fund balance entering next month: ${money(efEnd)}</strong><br>The Emergency Fund Contribution in the new budget adds new money to this balance. It is separate from the money already saved.</div><p>${S.profile.name} now has three months of revised budget history. Compare the original “perfect” budget with the monthly amounts that were planned after each adjustment. Then create a complete new monthly budget.</p><p class="mini"><strong>Your job:</strong> enter a new amount for every adjustable category. Fixed expenses carry forward automatically. Use the averages as evidence, but the new budget still has to reflect priorities and end at exactly $0.</p>${fixedRecurringNoteHtml(m)}${m4Table(m)}<div id="zerob_m4">${zeroBucketHtml(m)}</div><div id="status_m4">${m4StatusHtml(m)}</div><div id="bench_m4">${m4CompleteEntries(m)?benchHtml(m):''}</div><div id="m4question">${m4QuestionHtml(m)}</div></div>`;
+}
+function refreshM4Live(){
+ const m=S.m4;if(!m)return;
+ const z=$('#zerob_m4'),st=$('#status_m4'),b=$('#bench_m4'),q=$('#m4question');
+ if(z)z.innerHTML=zeroBucketHtml(m);if(st)st.innerHTML=m4StatusHtml(m);if(b)b.innerHTML=m4CompleteEntries(m)?benchHtml(m):'';if(q)q.innerHTML=m4QuestionHtml(m);
+ summary();progress();
+}
+function renderFinish(){
+ $('#finish').innerHTML=`<div class="card"><h2>Final Reflection</h2><p>What is one thing you would change or watch more carefully in a real budget after seeing how these three months changed?</p><textarea id="reflection" rows="4" placeholder="Write your reflection..."></textarea><div class="actions"><button class="btn primary" id="finishBtn">Complete Activity</button></div>${S.finished?'<div class="complete-box"><strong>✓ Activity complete.</strong><br>Your PDF download is now unlocked.</div>':''}</div>`;
+ $('#reflection').value=S.reflection||'';
+}
+
+function showStep(){
+ document.querySelectorAll('.month').forEach(x=>x.classList.remove('active'));
+ if(!S.vocab?.done&&S.step>0)S.step=0;
+ const ids=['vocab','intro','m1','m2','m3','analysis','m4','finish'];
+ $('#'+ids[S.step]).classList.add('active');
+ if(S.step===0){
+   $('#profileHeading').textContent='Before You Begin';
+   $('#profileBlurb').innerHTML='Complete the finance vocabulary warm-up first. Once all three matching sets are correct, the budgeting scenario will unlock.';
+ } else {
+   $('#profileHeading').textContent='Meet '+S.profile.name;
+   $('#profileBlurb').innerHTML=`${S.profile.name} is ${S.profile.age}. ${S.profile.story} <strong>Monthly take-home pay: ${money(base.income)}.</strong>`;
+ }
+ progress();summary();
+ if(S.step===0)renderVocab(); else if(S.step===1)renderIntro(); else if(S.step>=2&&S.step<=4)renderMonth(S.step-2); else if(S.step===5)analyses(); else if(S.step===6)renderM4(); else renderFinish();
+ $('#downloadBtn').disabled=!S.finished;
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function goTo(step){
+ const target=Math.max(0,Math.min(7,Number(step)||0));
+ S.step=(!S.vocab?.done&&target>0)?0:target;save();showStep();
+}
+
+function invalidateAfterMonth(mi){
+ const m=S.months[mi];m.quizDone=false;m.answers={};m.quizMeta={};
+ S.analysis.done=false;S.analysis.answers={};S.analysis.ids=[];S.m4=null;S.finished=false;save();
+ const dl=$('#downloadBtn');if(dl)dl.disabled=true;
+}
+function applyOptional(mi,ei,yes){
+ const m=S.months[mi],e=m.events[ei];
+ if(e.accepted===yes)return;
+ if(e.accepted===true)m.extraWant-=e.amt;
+ e.accepted=yes;
+ if(yes)m.extraWant+=e.amt;
+ invalidateAfterMonth(mi);renderMonth(mi);summary();progress();
+}
+
+function checkMonth(mi){
+ const m=S.months[mi];if(!isBalanced(m))return;
+ if(m.events.some(e=>e.kind==='optional'&&e.accepted===null)){alert('Make a choice for the optional event before completing this month.');return}
+ if(m.events.some(e=>e.emergencyEligible&&e.emergencyUse===null)){alert('Decide whether to use the Emergency Fund for the qualifying emergency before completing this month.');return}
+ const q1=document.querySelector(`input[name=bench${mi}]:checked`)?.value,q2=document.querySelector(`input[name=second${mi}]:checked`)?.value;
+ const b=benchmarkChoices(mi,m),q2meta=secondQuestion(m,mi);m.answers=m.answers||{};m.answers.q1=q1;m.answers.q2=q2;
+ const ok1=q1===b.correct,ok2=q2===q2meta.correct,okImpact=checkImpactQuestions(m,mi,'month');
+ const f1=$('#fb1_'+mi),f2=$('#fb2_'+mi);
+ if(f1){const n=ok1?attempts(m,'q1'):addAttempt(m,'q1');f1.textContent=ok1?'Correct.':n>=2?`Needs are ${pct(totals(m).needPct)} and Savings are ${pct(totals(m).savePct)}. Compare those directly with 50% and 20%.`:'Use the percentages shown above: Needs should be about 50% or less and Savings should be above 20%.';f1.className='feedback '+(ok1?'ok':'no')}
+ if(f2){let hint='Look back at the month and the final budget.';const n=ok2?attempts(m,'q2'):addAttempt(m,'q2');if(q2meta.kind==='zero')hint=n>=2?'Check whether total planned spending equals income. That relationship is what makes the budget zero-based.':'Zero-based describes what happens to every dollar of income.';if(q2meta.kind==='recurring')hint=n>=2?'Only an event labeled “Monthly change” carries into a future month.':'Look closely at the event labels.';if(q2meta.kind==='change')hint=n>=2?'Subtract each Normal Plan amount from its final Current amount and compare the sizes of those changes.':'Compare each final Current amount with its Normal Plan.';f2.textContent=ok2?'Correct.':hint;f2.className='feedback '+(ok2?'ok':'no')}
+ if(ok1&&ok2&&okImpact){m.quizDone=true;save();progress();setTimeout(()=>goTo(mi+3),350)}else{m.quizDone=false;save();progress();cooldownButton(document.querySelector(`[data-checkmonth="${mi}"]`),2)}
+}
+
+function checkAverages(){
+ ensureAnalysisIds(); const ids=S.analysis.ids; let all=true;
+ ids.forEach(id=>{const el=document.querySelector(`[data-avg="${id}"]`); S.analysis.answers[id]=Number(el.value); if(Number(el.value)!==avgFor(id))all=false;});
+ const fb=$('#avgFeedback');
+ if(all){fb.innerHTML='<div class="status good">✓ All selected averages are correct.</div>';S.analysis.done=true;S.m4=null;S.finished=false;save();progress();setTimeout(()=>goTo(6),350)}
+ else{fb.innerHTML='<div class="status bad">One or more averages are not correct yet. Add the three months and divide by 3. Round to the nearest dollar.</div>';S.analysis.done=false;S.m4=null;S.finished=false;save();progress()}
+}
+
+function lockM4(){
+ const m=S.m4;if(!m||!m4CompleteEntries(m)||!isBalanced(m))return;
+ const q=document.querySelector('input[name=m4bench]:checked')?.value;m.answers=m.answers||{};m.answers.q1=q;
+ const ok=q===benchmarkAnswer(m),okImpact=checkImpactQuestions(m,'m4','m4'),fb=$('#m4fb');
+ if(fb){const n=ok?attempts(m,'m4q1'):addAttempt(m,'m4q1');fb.textContent=ok?'Correct.':n>=2?`Needs are ${pct(totals(m).needPct)} and Savings are ${pct(totals(m).savePct)}. Compare them directly with the guideline.`:'Compare Needs with 50% and remember that Savings should be more than 20%.';fb.className='feedback '+(ok?'ok':'no')}
+ if(ok&&okImpact){m.done=true;S.finished=false;save();progress();setTimeout(()=>goTo(7),350)}else{m.done=false;save();progress();cooldownButton($('#lockM4'),2)}
+}
+
+function complete(){
+ const txt=($('#reflection')?.value||'').trim();S.reflection=txt;
+ if(!S.vocab?.done){alert('Complete the vocabulary warm-up first.');return}
+ if(!S.name.trim()){alert('Enter your name at the top before completing the activity.');return}
+ if(!S.months.every(m=>m.quizDone)){alert('Finish the Budget Check for all three months first.');return}
+ if(!S.analysis.done){alert('Complete the 3-Month Analysis first.');return}
+ if(!S.m4?.done){alert('Complete the Better Next Month budget first.');return}
+ if(!txt){alert('Write a brief reflection before completing the activity.');return}
+ S.finished=true;save();renderFinish();progress();summary();$('#downloadBtn').disabled=false;
+}
+
+async function downloadPDF(){
+ if(!S.finished)return;
+ if(!window.jspdf){alert('The PDF tool did not load. Check your internet connection and try again.');return}
+ const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:'pt',format:'letter'}); const W=612,M=42; let y=46;
+ const line=(txt,size=10,bold=false)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);const arr=doc.splitTextToSize(String(txt),W-2*M);doc.text(arr,M,y);y+=arr.length*(size+3)+4;if(y>735){doc.addPage();y=46}};
+ const rule=()=>{doc.setDrawColor(200);doc.line(M,y,W-M,y);y+=10};
+ line('Budget Adjustment Challenge',18,true);line(S.name,11,true);line(new Date().toLocaleDateString(),9);line('Finance vocabulary warm-up: completed',9);rule();
+ line(S.profile.name+' — Budget Story',13,true);line(S.profile.story,10);line('Starting monthly income: $3,000. The starting plan was zero-based. Needs were 50%, Wants were 29%, and Savings were 21%.',10);line(`Starting Emergency Fund balance: ${money(STARTING_EMERGENCY_BALANCE)}. Monthly Emergency Fund Contribution: ${money(base.cats.find(c=>c.id==='emergency').amt)}.`,9);const z0=bucketTotals({cats:clone(base.cats),extraNeed:0,extraWant:0});line(`Zero-based sections: Giving ${money(z0.giving)} | Saving ${money(z0.saving)} | Spending ${money(z0.spending)}`,9);y+=4;
+ const efSnaps=emergencyFundSnapshots();S.months.forEach((m,i)=>{const t=totals(m),efs=efSnaps[i];line(`${m.label} — Month ${i+1}`,13,true);line('Events:',10,true);m.events.forEach(e=>line(`• ${e.title}: ${e.kind==='income'&&e.amt>0?'+':''}${money(e.amt)}${e.recurring?' (monthly change)':''}${e.kind==='optional'?(e.accepted?' — chose to spend':' — skipped'):''}${e.emergencyEligible?` — Emergency Fund used: ${money(Number(e.emergencyUse)||0)}`:''}`,9));line(`Emergency Fund: started ${money(efs.start)} | used ${money(efs.used)} | contributed ${money(efs.contribution)} | ended ${money(efs.end)}`,9);line(`Final zero-based totals: Income ${money(m.income)} | Needs ${pct(t.needPct)} | Wants ${pct(t.wantPct)} | Savings ${pct(t.savePct)}`,9);const z=bucketTotals(m);line(`Giving ${money(z.giving)} | Saving ${money(z.saving)} | Spending ${money(z.spending)}`,9);line('Final category amounts:',9,true);m.cats.forEach(c=>line(`${c.name}: ${money(c.amt)}`,8));if(m.extraNeed)line(`Unexpected one-time needs covered by monthly budget: ${money(uncoveredExtraNeed(m))}${emergencyUsedForMonth(m)?` (Emergency Fund paid ${money(emergencyUsedForMonth(m))})`:''}`,8);if(m.extraWant)line(`Optional one-time wants: ${money(m.extraWant)}`,8);rule();});
+ line('Three-Month Budget Analysis',13,true);(S.analysis.ids||[]).forEach(id=>{const label=base.cats.find(c=>c.id===id)?.name||id;const vals=categoryValues(id);line(`${label}: ${vals.map(money).join(' • ')} | Average: ${money(avgFor(id))}`,9)});rule();
+ const t4=totals(S.m4);line('Better Next Month — Improved Budget',13,true);line(`Income ${money(S.m4.income)} | Needs ${pct(t4.needPct)} | Wants ${pct(t4.wantPct)} | Savings ${pct(t4.savePct)} | Difference $0`,9);const z4=bucketTotals(S.m4);line(`Giving ${money(z4.giving)} | Saving ${money(z4.saving)} | Spending ${money(z4.spending)}`,9);S.m4.cats.forEach(c=>line(`${c.name}: ${money(c.amt)}`,8));rule();
+ line('Reflection',13,true);line(S.reflection,10);rule();line('Completion: All required sections completed ✓',10,true);
+ const safe=(S.name||'student').replace(/[^a-z0-9]+/gi,'_');doc.save(`${safe}_Budget_Adjustment_Challenge.pdf`);
+}
+
+// delegated listeners
+ document.addEventListener('click',e=>{
+   const nav=e.target.closest('[data-nav]');if(nav){goTo(Number(nav.dataset.nav));return}
+   const vc=e.target.closest('[data-checkvocab]');if(vc){checkVocabSet(Number(vc.dataset.checkvocab));return}
+   if(e.target.id==='startBudget'){goTo(1);return}
+   const o=e.target.closest('[data-opt]');if(o){const [mi,ei,yes]=o.dataset.opt.split(',').map(Number);applyOptional(mi,ei,!!yes);return}
+   const ef=e.target.closest('[data-efuse]');if(ef){const [mi,ei,use]=ef.dataset.efuse.split(',').map(Number);const m=S.months[mi],ev=m.events[ei];ev.emergencyUse=use;normalizeEmergencyUses();invalidateAfterMonth(mi);renderMonth(mi);summary();progress();return}
+   const c=e.target.closest('[data-checkmonth]');if(c){checkMonth(Number(c.dataset.checkmonth));return}
+   if(e.target.id==='startMonth1'){goTo(2);}
+   if(e.target.id==='checkAverages')checkAverages();
+   if(e.target.id==='lockM4')lockM4();
+   if(e.target.id==='finishBtn')complete();
+ });
+ document.addEventListener('input',e=>{
+   if(e.target.matches('[data-avg]')){S.analysis.answers[e.target.dataset.avg]=e.target.value===''?'':Number(e.target.value);save();return}
+   if(e.target.id==='studentName'){S.name=e.target.value;save();return}
+   if(e.target.matches('[data-vocab]')){const [si,ii]=e.target.dataset.vocab.split(',').map(Number);S.vocab.answers[`${si}_${ii}`]=e.target.value;S.vocab.setsDone[si]=false;S.vocab.done=false;save();e.target.classList.remove('correct','wrong');progress();summary();return}
+   if(e.target.matches('[data-budget]')){
+     const [mi,ci]=e.target.dataset.budget.split(',');
+     const m=mi==='m4'?S.m4:S.months[Number(mi)],c=m.cats[Number(ci)];
+     let v=e.target.value===''?0:Number(e.target.value);if(!Number.isFinite(v))v=0;c.amt=Math.max(0,v);
+     if(mi==='m4'){m.entered=m.entered||{};m.entered[c.id]=e.target.value!=='';m.done=false;S.finished=false;const dl=$('#downloadBtn');if(dl)dl.disabled=true;save();refreshM4Live()}
+     else{normalizeEmergencyUses();invalidateAfterMonth(Number(mi));save();refreshMonthLive(Number(mi))}
+     const floor=minFor(c,m,mi==='m4'?'m4':'month');const warn=$('#min_'+mi+'_'+ci);if(warn)warn.textContent=c.amt<floor?`Minimum realistic amount: ${money(floor)}`:'';
+     return;
+   }
+   if(e.target.id==='reflection'){S.reflection=e.target.value;save();}
+ });
+ document.addEventListener('change',e=>{
+   if(e.target.type==='radio'){
+     const name=e.target.name,value=e.target.value;
+     const bench=/^bench([0-2])$/.exec(name),second=/^second([0-2])$/.exec(name),impact=/^impact([0-2]|m4)_(.+)$/.exec(name);
+     const m=name==='m4bench'?S.m4:bench?S.months[+bench[1]]:second?S.months[+second[1]]:impact?(impact[1]==='m4'?S.m4:S.months[+impact[1]]):null;
+     if(m){m.answers=m.answers||{};if(impact){m.answers.impacts=m.answers.impacts||{};m.answers.impacts[impact[2]]=value}else m.answers[second?'q2':'q1']=value;save()}
+     return;
+   }
+   if(e.target.matches('[data-budget]')){
+     const [mi,ci]=e.target.dataset.budget.split(',');
+     const m=mi==='m4'?S.m4:S.months[Number(mi)],c=m.cats[Number(ci)];
+     const floor=minFor(c,m,mi==='m4'?'m4':'month');let v=Number(e.target.value);if(!Number.isFinite(v))v=floor;v=Math.max(floor,Math.round(v));c.amt=v;e.target.value=v;
+     const warn=$('#min_'+mi+'_'+ci);if(warn)warn.textContent='';
+     if(mi==='m4'){m.entered=m.entered||{};m.entered[c.id]=true;m.done=false;S.finished=false;const dl=$('#downloadBtn');if(dl)dl.disabled=true;save();refreshM4Live()}
+     else{normalizeEmergencyUses();invalidateAfterMonth(Number(mi));save();refreshMonthLive(Number(mi))}
+   }
+ });
+ $('#resetBtn').addEventListener('click',()=>{if(confirm('Reset this activity and generate a new set of monthly events? This cannot be undone.')){localStorage.removeItem(STORE);S=fresh();$('#studentName').value='';showStep()}});
+ $('#downloadBtn').addEventListener('click',downloadPDF);
+ $('#studentName').value=S.name||'';
+ showStep();
+})();
+</script>
+</body>
+</html>
